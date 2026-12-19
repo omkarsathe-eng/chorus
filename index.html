@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Chorus</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Home -->
+  <main id="home" class="screen home" hidden>
+    <div class="home-hero">
+      <div class="logo-mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <h1>Chorus</h1>
+      <p class="tagline">One song. Every phone. The same instant.</p>
+    </div>
+
+    <div class="home-actions">
+      <button id="createBtn" class="btn btn-primary btn-lg">Start a party</button>
+      <div class="divider"><span>or join one</span></div>
+      <form id="joinForm" class="join-form" autocomplete="off">
+        <input id="codeInput" class="input code-input" placeholder="ROOM CODE" maxlength="8"
+               autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Room code">
+        <button class="btn btn-secondary" type="submit">Join</button>
+      </form>
+      <p id="homeError" class="error" role="alert"></p>
+    </div>
+
+    <ol class="how">
+      <li><b>Start a party</b> on one phone. That phone hosts it.</li>
+      <li><b>Everyone scans</b> the QR code or types the room code.</li>
+      <li><b>Add songs</b> and press play. Every phone plays in sync.</li>
+    </ol>
+  </main>
+
+  <!-- Room -->
+  <main id="room" class="screen room" hidden>
+    <header class="topbar">
+      <button id="leaveBtn" class="icon-btn" aria-label="Leave room">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button id="inviteBtn" class="room-chip" aria-label="Invite people">
+        <span class="room-chip-label">Room</span>
+        <span id="roomCode" class="room-chip-code">----</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/></svg>
+      </button>
+      <div id="syncPill" class="sync-pill" title="How closely this phone is synced">
+        <span class="dot"></span><span id="syncText">Connecting</span>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div id="disc" class="disc">
+        <canvas id="viz" width="600" height="600" aria-hidden="true"></canvas>
+        <div class="disc-core">
+          <div id="beat" class="beat"></div>
+        </div>
+      </div>
+
+      <div class="track-meta">
+        <div id="trackTitle" class="track-title">Nothing playing</div>
+        <div id="trackSub" class="track-sub">Add a song to get started</div>
+      </div>
+
+      <div class="progress-wrap">
+        <div id="progress" class="progress" role="slider" aria-label="Seek" tabindex="0">
+          <div id="progressFill" class="progress-fill"></div>
+          <div id="progressKnob" class="progress-knob"></div>
+        </div>
+        <div class="times"><span id="timeNow">0:00</span><span id="timeTotal">0:00</span></div>
+      </div>
+
+      <div class="controls">
+        <button id="prevBtn" class="icon-btn ctl" aria-label="Previous">
+          <svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z" class="fill"/></svg>
+        </button>
+        <button id="playBtn" class="play-btn" aria-label="Play">
+          <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" class="fill"/></svg>
+          <svg id="pauseIcon" viewBox="0 0 24 24" hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" class="fill"/></svg>
+        </button>
+        <button id="nextBtn" class="icon-btn ctl" aria-label="Next">
+          <svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" class="fill"/></svg>
+        </button>
+      </div>
+
+      <div id="banner" class="banner" hidden></div>
+      <p id="hostNote" class="host-note" hidden>This phone is hosting. Keep Chorus open here with the screen on.</p>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="queue" role="tab">Queue <span id="queueCount" class="count"></span></button>
+      <button class="tab" data-tab="devices" role="tab">Phones <span id="deviceCount" class="count"></span></button>
+      <button class="tab" data-tab="me" role="tab">This phone</button>
+    </nav>
+
+    <section id="tab-queue" class="panel">
+      <ul id="queue" class="list"></ul>
+      <div id="uploads" class="uploads"></div>
+      <label class="btn btn-primary btn-block add-btn">
+        <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus" multiple hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add songs
+      </label>
+      <p class="hint">Songs go straight from phone to phone. They're kept on the host's phone until the party ends.</p>
+    </section>
+
+    <section id="tab-devices" class="panel" hidden>
+      <ul id="devices" class="list"></ul>
+      <button id="testBtn" class="btn btn-secondary btn-block">Play sync test beeps</button>
+      <p class="hint">Every phone beeps and flashes on the same beat. If one sounds late (often a
+        Bluetooth speaker), raise its <b>latency compensation</b> under “This phone”.</p>
+    </section>
+
+    <section id="tab-me" class="panel" hidden>
+      <label class="field">
+        <span class="field-label">Name</span>
+        <input id="nameInput" class="input" maxlength="32">
+      </label>
+      <label class="field">
+        <span class="field-label">Volume <output id="volumeOut">100%</output></span>
+        <input id="volumeInput" type="range" min="0" max="1" step="0.01" value="1">
+      </label>
+      <label class="field">
+        <span class="field-label">Latency compensation <output id="nudgeOut">0 ms</output></span>
+        <input id="nudgeInput" type="range" min="-200" max="500" step="5" value="0">
+        <span class="field-help">Raise this if this phone sounds behind the others. Bluetooth
+          speakers usually need +100 to +250 ms. Lower it if this phone sounds ahead.</span>
+      </label>
+      <div class="nudge-steps">
+        <button class="btn btn-ghost" data-nudge="-10">−10 ms</button>
+        <button class="btn btn-ghost" data-nudge="-1">−1</button>
+        <button class="btn btn-ghost" data-nudge="0">Reset</button>
+        <button class="btn btn-ghost" data-nudge="1">+1</button>
+        <button class="btn btn-ghost" data-nudge="10">+10 ms</button>
+      </div>
+      <dl id="stats" class="stats"></dl>
+    </section>
+  </main>
+
+  <!-- Tap to start (browsers need a tap before they allow sound) -->
+  <div id="unlock" class="overlay unlock" hidden>
+    <div class="unlock-inner">
+      <div class="logo-mark big" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <p class="unlock-room">Room <b id="unlockCode"></b></p>
+      <button id="unlockBtn" class="btn btn-primary btn-lg">Tap to join</button>
+      <p class="unlock-tips">Turn the volume up and keep this screen open while the music plays.</p>
+    </div>
+  </div>
+
+  <!-- Invite -->
+  <div id="invite" class="overlay sheet-overlay" hidden>
+    <div class="sheet" role="dialog" aria-label="Invite people">
+      <div class="sheet-grab"></div>
+      <h2>Invite people</h2>
+      <p class="sheet-sub">Scan with a phone camera, or open the link.</p>
+      <div id="qr" class="qr" role="img" aria-label="QR code for the room link"></div>
+      <div class="big-code" id="inviteCode"></div>
+      <div id="inviteUrl" class="invite-url"></div>
+      <div class="sheet-actions">
+        <button id="copyBtn" class="btn btn-secondary">Copy link</button>
+        <button id="shareBtn" class="btn btn-primary" hidden>Share</button>
+      </div>
+      <button id="closeInvite" class="btn btn-ghost btn-block">Done</button>
+    </div>
+  </div>
+
+  <!-- End party (host) -->
+  <div id="endSheet" class="overlay sheet-overlay" hidden>
+    <div class="sheet" role="dialog" aria-label="End the party">
+      <div class="sheet-grab"></div>
+      <h2>End the party?</h2>
+      <p class="sheet-sub">This phone is hosting, so the music stops on every phone.</p>
+      <div class="sheet-actions">
+        <button id="endCancel" class="btn btn-secondary">Keep going</button>
+        <button id="endConfirm" class="btn btn-danger">End party</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

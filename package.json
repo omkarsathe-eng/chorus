@@ -1,0 +1,14 @@
+{
+  "name": "chorus",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Play the same song on many phones at exactly the same time. One phone hosts; no server needed.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/sync-check.js"
+  },
+  "devDependencies": {
+    "peer": "^1.0.2",
+    "playwright": "^1.50.0"
+  }
+}
